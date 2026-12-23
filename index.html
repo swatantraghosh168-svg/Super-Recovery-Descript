@@ -3,55 +3,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Recovery App</title>
+<title>Photo Recovery App</title>
 <style>
-body{font-family:Arial;background:#f2f2f2;padding:15px}
-h1{text-align:center;color:#0a7a42}
-.box{background:#fff;padding:15px;border-radius:10px;margin-bottom:15px}
-input{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:5px}
-button{width:100%;padding:12px;background:#0a7a42;color:#fff;border:none;border-radius:5px;font-size:16px}
-.card{background:#fff;padding:12px;border-radius:10px;margin-bottom:10px;border-left:5px solid red}
-.paid{border-left:5px solid green;opacity:0.7}
-.small{font-size:13px;color:#555}
-.del{background:red;margin-top:5px;padding:7px}
-.pay{background:#007bff;margin-top:5px;padding:7px}
+body{font-family:Arial;background:#f2f2f2;padding:15px;text-align:center}
+h1{color:#0a7a42}
+.box{background:#fff;padding:15px;border-radius:10px}
+button{padding:12px 20px;background:#0a7a42;color:#fff;border:none;border-radius:5px;font-size:16px;margin:5px}
+.grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:15px}
+.card{background:#fff;padding:8px;border-radius:10px;width:150px}
+.card img{width:100%;height:120px;object-fit:cover;border-radius:8px}
+.small{font-size:12px}
+.del{background:red}.res{background:#007bff}
 </style>
 </head>
 <body>
-<h1>💰 Recovery App</h1>
+<h1>📸 Photo Recovery App</h1>
 <div class="box">
-<h3 id="total">Total Baki: ₹0</h3>
-<input id="name" placeholder="Customer Ka Naam">
-<input id="phone" placeholder="Mobile Number">
-<input id="amount" type="number" placeholder="Kitna Paisa Baki Hai">
-<input id="date" type="date">
-<button onclick="addData()">+ Add Karo</button>
+<p>Photo select karo, backup / recover karne ke liye</p>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<button onclick="document.getElementById('file').click()">+ Photo Select Karo</button>
+<br><br>
+<button onclick="showTab('all')">Sab Photo</button>
+<button onclick="showTab('trash')">🗑️ Deleted Photo</button>
 </div>
-<div id="list"></div>
+<h3 id="title">Sab Photo</h3>
+<div class="grid" id="grid"></div>
 <script>
-let data = JSON.parse(localStorage.getItem('recovery')||'[]');
-function show(){
-let t=0; let h='';
-data.forEach((d,i)=>{
-if(!d.paid) t+=Number(d.amount);
-h+=`<div class="card ${d.paid?'paid':''}"><b>${d.name}</b><br><span class="small">${d.phone} | ${d.date} | ₹${d.amount} ${d.paid?'( Vasool Ho Gaya )':'( Baki Hai )'}</span><br><button class="pay" onclick="paid(${i})">Vasool Ho Gaya</button><button class="del" onclick="del(${i})">Delete</button></div>`;
+let photos = JSON.parse(localStorage.getItem('photos')||'[]');
+let tab='all';
+document.getElementById('file').addEventListener('change',e=>{
+[...e.target.files].forEach(f=>{
+let r=new FileReader();
+r.onload=()=>{photos.push({src:r.result,name:f.name,deleted:false});localStorage.setItem('photos',JSON.stringify(photos));show();};
+r.readAsDataURL(f);
 });
-document.getElementById('list').innerHTML=h;
-document.getElementById('total').innerText='Total Baki: ₹'+t;
+});
+function show(){
+let g=document.getElementById('grid');g.innerHTML='';
+photos.forEach((p,i)=>{
+if(tab=='all' && p.deleted) return;
+if(tab=='trash' && !p.deleted) return;
+g.innerHTML+=`<div class="card"><img src="${p.src}"><p class="small">${p.name}</p>${p.deleted?`<button class="res" onclick="restore(${i})">Restore Karo</button><br><button class="del" onclick="permanent(${i})">Pakka Delete</button>`:`<a href="${p.src}" download="${p.name}"><button>Download</button></a><br><button class="del" onclick="trash(${i})">Delete Karo</button>`}</div>`;
+});
+document.getElementById('title').innerText=tab=='all'?'Sab Photo':'Deleted Photo - Restore Kar Sakte Ho';
 }
-function addData(){
-let n=document.getElementById('name').value;
-let p=document.getElementById('phone').value;
-let a=document.getElementById('amount').value;
-let d=document.getElementById('date').value;
-if(!n||!a){alert('Naam aur Paisa likho');return;}
-data.push({name:n,phone:p,amount:a,date:d,paid:false});
-localStorage.setItem('recovery',JSON.stringify(data));
-document.getElementById('name').value='';document.getElementById('amount').value='';
-show();
-}
-function paid(i){data[i].paid=true;localStorage.setItem('recovery',JSON.stringify(data));show();}
-function del(i){if(confirm('Delete kare?')){data.splice(i,1);localStorage.setItem('recovery',JSON.stringify(data));show();}}
+function trash(i){photos[i].deleted=true;localStorage.setItem('photos',JSON.stringify(photos));show();}
+function restore(i){photos[i].deleted=false;localStorage.setItem('photos',JSON.stringify(photos));show();alert('Photo Wapas Aa Gaya!');}
+function permanent(i){if(confirm('Pakka delete kare?')){photos.splice(i,1);localStorage.setItem('photos',JSON.stringify(photos));show();}}
+function showTab(t){tab=t;show();}
 show();
 </script>
 </body>
